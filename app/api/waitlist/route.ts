@@ -49,11 +49,15 @@ export async function POST(req: NextRequest) {
     if (saveResult.status === 'rejected') {
       const err = saveResult.reason
       const isConfig = err instanceof Error && err.message.includes('not configured')
-      if (!isConfig) {
-        console.error('Airtable save failed:', err)
-        return NextResponse.json({ error: 'Failed to save signup' }, { status: 500 })
+      console.error('Airtable save failed:', err)
+      if (isConfig) {
+        // Do not return success when persistence is not configured — caller must not show "You're on the list"
+        return NextResponse.json(
+          { error: 'Service temporarily unavailable — please try again later' },
+          { status: 503 }
+        )
       }
-      console.warn('Airtable not configured — skipping save')
+      return NextResponse.json({ error: 'Failed to save signup' }, { status: 500 })
     }
 
     if (emailResult.status === 'rejected') {

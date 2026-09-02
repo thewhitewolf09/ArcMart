@@ -12,11 +12,19 @@ function getBase() {
   return new Airtable({ apiKey }).base(baseId)
 }
 
+function requireTable(envName: string, value: string | undefined): string {
+  if (!value) {
+    throw new Error(`Airtable table ${envName} is not configured`)
+  }
+  return value
+}
+
 export async function saveToAirtable(data: WaitlistFormData): Promise<void> {
   const base = getBase()
 
   if (data.type === 'homeowner') {
-    await base(process.env.AIRTABLE_TABLE_HOMEOWNERS!).create({
+    const table = requireTable('AIRTABLE_TABLE_HOMEOWNERS', process.env.AIRTABLE_TABLE_HOMEOWNERS)
+    await base(table).create({
       Name: data.fullName,
       Email: data.email,
       Phone: data.phone,
@@ -28,7 +36,8 @@ export async function saveToAirtable(data: WaitlistFormData): Promise<void> {
       'Signed Up At': new Date().toISOString(),
     })
   } else if (data.type === 'supplier') {
-    await base(process.env.AIRTABLE_TABLE_SUPPLIERS!).create({
+    const table = requireTable('AIRTABLE_TABLE_SUPPLIERS', process.env.AIRTABLE_TABLE_SUPPLIERS)
+    await base(table).create({
       'Business Name': data.businessName,
       'Owner Name': data.ownerName,
       Email: data.email,
@@ -40,7 +49,8 @@ export async function saveToAirtable(data: WaitlistFormData): Promise<void> {
       'Signed Up At': new Date().toISOString(),
     })
   } else if (data.type === 'service_provider') {
-    await base(process.env.AIRTABLE_TABLE_SERVICE_PROS!).create({
+    const table = requireTable('AIRTABLE_TABLE_SERVICE_PROS', process.env.AIRTABLE_TABLE_SERVICE_PROS)
+    await base(table).create({
       'Full Name': data.fullName,
       Phone: data.phone,
       Trade: data.trade,
@@ -52,7 +62,8 @@ export async function saveToAirtable(data: WaitlistFormData): Promise<void> {
       'Signed Up At': new Date().toISOString(),
     })
   } else if (data.type === 'contractor') {
-    await base(process.env.AIRTABLE_TABLE_CONTRACTORS!).create({
+    const table = requireTable('AIRTABLE_TABLE_CONTRACTORS', process.env.AIRTABLE_TABLE_CONTRACTORS)
+    await base(table).create({
       'Company Name': data.companyName,
       'Contact Name': data.contactName,
       Email: data.email,
@@ -63,5 +74,8 @@ export async function saveToAirtable(data: WaitlistFormData): Promise<void> {
       'Avg Project Size': data.avgProjectSize,
       'Signed Up At': new Date().toISOString(),
     })
+  } else {
+    // Exhaustive guard — prevents silent no-op on unknown type (would otherwise return success without saving)
+    throw new Error(`Unsupported waitlist type: ${(data as { type: string }).type}`)
   }
 }
